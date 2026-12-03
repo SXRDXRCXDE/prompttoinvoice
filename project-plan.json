@@ -1,0 +1,981 @@
+{
+  "project": {
+    "name": "PromptToInvoice MVP",
+    "goal": "Функциональный Full-Stack MVP для демонстрации инвесторам",
+    "timeline": "2–3 недели",
+    "preparedDate": "2026-12",
+    "techStack": {
+      "frontend": "React, TypeScript, Vite",
+      "styling": "Tailwind CSS",
+      "stateManagement": "Redux Toolkit",
+      "routing": "React Router",
+      "formsAndValidation": "React Hook Form, Zod",
+      "icons": "Lucide React",
+      "pdfGeneration": "jsPDF",
+      "backend": "Node.js, Express, TypeScript",
+      "database": "PostgreSQL (Render PostgreSQL)",
+      "orm": "Prisma",
+      "auth": "JWT, bcrypt",
+      "ai": "Google Gemini API",
+      "frontendHosting": "Vercel",
+      "backendHosting": "Render"
+    },
+    "environmentVariables": {
+      "frontend": [
+        "VITE_API_URL"
+      ],
+      "backend": [
+        "DATABASE_URL",
+        "JWT_SECRET",
+        "GEMINI_API_KEY",
+        "CLIENT_URL",
+        "NODE_ENV"
+      ]
+    },
+    "roles": {
+      "guest": {
+        "storedInDb": false,
+        "description": "Неаутентифицированный посетитель",
+        "permissions": [
+          "Просмотр публичного лендинга (/)",
+          "Регистрация (/register)",
+          "Вход (/login)"
+        ]
+      },
+      "USER": {
+        "storedInDb": true,
+        "defaultOnRegister": true,
+        "description": "Стандартный пользователь платформы",
+        "permissions": [
+          "Управление собственными счетами (invoices)",
+          "Управление собственными клиентами (clients)",
+          "Управление бизнес-профилем (BusinessProfile) и настройками",
+          "AI-генерация счетов через Gemini API",
+          "Экспорт счетов в PDF"
+        ]
+      },
+      "ADMIN": {
+        "storedInDb": true,
+        "defaultOnRegister": false,
+        "assignedManually": true,
+        "description": "Администратор платформы (назначается вручную; выбор при публичной регистрации запрещён)",
+        "permissions": [
+          "Просмотр пользователей платформы и агрегированной статистики",
+          "Просмотр детальной информации о пользователях",
+          "Блокировка и разблокировка учётных записей (заблокированным пользователям доступ запрещён)"
+        ]
+      }
+    },
+    "outOfScope": [
+      "Интеграция со Stripe и управление платными подписками",
+      "Продвинутая налоговая автоматизация и юридически-налоговые рекомендации по юрисдикциям",
+      "Интеграции с QuickBooks, Xero и другими бухгалтерскими системами",
+      "Отправка счетов по email и автоматические email-напоминания",
+      "Командные аккаунты, мультипользовательские воркспейсы и гранулярные права команды",
+      "Несколько бизнес-профилей на одного пользователя",
+      "Расширенная аналитика и скачиваемые финансовые отчёты",
+      "Мобильные приложения и автоматизация регулярных (recurring) счетов",
+      "Production-grade объектное хранилище, автоматизация бэкапов и high-availability инфраструктура"
+    ],
+    "operationalLimitations": [
+      "Vercel Hobby имеет ограничения на использование и коммерческую эксплуатацию — необходимо проверить условия тарифа перед коммерческим запуском",
+      "Render Free Web Service может засыпать (spin down) после простоя, вызывая задержку на первом запросе",
+      "Render Free PostgreSQL является временной базой данных со сроком жизни 30 дней и не подходит для постоянного production-хранения",
+      "Доступность, квоты, доступ к моделям и условия использования данных Google Gemini API free-tier могут изменяться",
+      "Бесплатные тарифы не гарантируют production-uptime, бэкапы и поддержку; для демо инвесторам следует использовать тестовые / нечувствительные данные"
+    ]
+  },
+  "progress": {
+    "totalPhases": 10,
+    "totalSteps": 25,
+    "completedSteps": 24,
+    "currentPhaseId": "phase-10",
+    "currentStepId": "step-10.3"
+  },
+  "phases": [
+    {
+      "id": "phase-1",
+      "order": 1,
+      "title": "Инициализация репозитория и конфигурация проектов",
+      "goal": "Подготовить базовую файловую структуру, зависимости и конфигурацию сборки для backend и frontend без бизнес-логики",
+      "status": "completed",
+      "steps": [
+        {
+          "id": "step-1.1",
+          "title": "Инициализация структуры backend/",
+          "area": "setup",
+          "status": "completed",
+          "dependsOn": [],
+          "description": "Создать каркас Node.js + Express + TypeScript проекта в директории backend/ в соответствии со структурой из ТЗ.",
+          "tasks": [
+            "Инициализировать backend/package.json и tsconfig.json (Node.js, Express, TypeScript)",
+            "Создать каталоги backend/src/config, controllers, middleware, routes, services, validators, lib, utils",
+            "Создать заглушки backend/src/app.ts и backend/src/server.ts",
+            "Настроить скрипты dev, build, start и файл backend/.env.example с DATABASE_URL, JWT_SECRET, GEMINI_API_KEY, CLIENT_URL, NODE_ENV"
+          ],
+          "deliverables": [
+            "backend/package.json",
+            "backend/tsconfig.json",
+            "backend/.env.example",
+            "backend/src/app.ts",
+            "backend/src/server.ts"
+          ],
+          "acceptanceCriteria": [
+            "TypeScript компилируется без ошибок через npm run build в backend/",
+            "Структура папок backend/src/ соответствует разделу 9 ТЗ"
+          ]
+        },
+        {
+          "id": "step-1.2",
+          "title": "Инициализация структуры frontend/",
+          "area": "setup",
+          "status": "completed",
+          "dependsOn": [],
+          "description": "Создать каркас React + TypeScript + Vite проекта в директории frontend/ со всеми библиотеками и структурой каталогов из ТЗ.",
+          "tasks": [
+            "Инициализировать frontend/ на базе Vite + React + TypeScript",
+            "Установить и настроить Tailwind CSS, Redux Toolkit, React Router, React Hook Form, Zod, Lucide React, jsPDF",
+            "Создать каталоги frontend/src/app, assets, components/{ui,common,forms}, features/{auth,invoices,clients,business,dashboard}, layouts, pages/{auth,dashboard,invoices,clients,settings,admin}, routes, services, types, utils",
+            "Создать frontend/.env.example с VITE_API_URL и корневой .gitignore (исключающий node_modules, dist, .env)"
+          ],
+          "deliverables": [
+            "frontend/package.json",
+            "frontend/tsconfig.json",
+            "frontend/.env.example",
+            "frontend/src/App.tsx",
+            "frontend/src/main.tsx",
+            ".gitignore"
+          ],
+          "acceptanceCriteria": [
+            "Сборка frontend (npm run build) проходит без ошибок",
+            "Tailwind CSS стили применяются корректно, структура папок соответствует разделу 8 ТЗ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-2",
+      "order": 2,
+      "title": "База данных PostgreSQL и Prisma",
+      "goal": "Определить реляционную схему данных, правила целостности и применить начальную миграцию в PostgreSQL",
+      "status": "completed",
+      "steps": [
+        {
+          "id": "step-2.1",
+          "title": "Проектирование backend/prisma/schema.prisma",
+          "area": "database",
+          "status": "completed",
+          "dependsOn": [
+            "step-1.1"
+          ],
+          "description": "Описать все модели, enum-ы, денежные типы Decimal, уникальные ограничения и безопасные связи в Prisma-схеме.",
+          "tasks": [
+            "Описать enum Role (USER, ADMIN) и enum InvoiceStatus (DRAFT, SENT, PAID, OVERDUE)",
+            "Создать модель User: id, name, email (unique), passwordHash, role (default USER), isActive (default true), createdAt",
+            "Создать модель BusinessProfile: id, userId (unique), companyName, logo, address, email, phone, website, currency, taxId, платёжные реквизиты",
+            "Создать модель Client: id, userId, name, email, phone, address, country, notes",
+            "Создать модель Invoice: id, userId, clientId, invoiceNumber (unique в рамках userId), title, description, status, subtotal/tax/total (тип Decimal), currency, issueDate, dueDate, paymentTerms",
+            "Создать модель InvoiceItem: id, invoiceId, description, quantity, unitPrice (Decimal), amount (Decimal)",
+            "Настроить безопасное поведение внешних ключей (Restrict/onDelete для Client -> Invoice, чтобы исключить случайную потерю истории счетов при удалении клиента; Cascade для Invoice -> InvoiceItem)"
+          ],
+          "deliverables": [
+            "backend/prisma/schema.prisma"
+          ],
+          "acceptanceCriteria": [
+            "prisma validate выполняется успешно",
+            "Все денежные поля используют Decimal (не Float), email уникален, invoiceNumber уникален в рамках userId"
+          ]
+        },
+        {
+          "id": "step-2.2",
+          "title": "Подключение PostgreSQL, первая миграция и seed",
+          "area": "database",
+          "status": "completed",
+          "dependsOn": [
+            "step-2.1"
+          ],
+          "description": "Настроить подключение к PostgreSQL, сгенерировать и применить первую миграцию Prisma, создать клиент БД и seed-скрипт.",
+          "tasks": [
+            "Создать singleton Prisma Client в backend/src/lib/prisma.ts",
+            "Выполнить prisma migrate dev для создания и применения начальной миграции в backend/prisma/migrations/",
+            "Написать seed-скрипт для создания тестовых аккаунтов с ролями USER и ADMIN (с bcrypt-хэшированными паролями) для локальной разработки и демо"
+          ],
+          "deliverables": [
+            "backend/src/lib/prisma.ts",
+            "backend/prisma/migrations/",
+            "backend/prisma/seed.ts"
+          ],
+          "acceptanceCriteria": [
+            "Миграция успешно применяется к PostgreSQL без ошибок",
+            "Seed-скрипт идемпотентно создаёт тестового USER и ADMIN в базе данных"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-3",
+      "order": 3,
+      "title": "Ядро бэкенда, middleware и аутентификация",
+      "goal": "Реализовать защищённый каркас Express-приложения, middleware доступа и полный поток аутентификации JWT + bcrypt",
+      "status": "completed",
+      "steps": [
+        {
+          "id": "step-3.1",
+          "title": "Базовая конфигурация Express, CORS, env и обработка ошибок",
+          "area": "backend",
+          "status": "completed",
+          "dependsOn": [
+            "step-1.1"
+          ],
+          "description": "Настроить валидацию переменных окружения, строгий CORS, общую конфигурацию Express и централизованные middleware валидации и ошибок.",
+          "tasks": [
+            "Реализовать валидацию env-переменных в backend/src/config/env.ts (DATABASE_URL, JWT_SECRET, GEMINI_API_KEY, CLIENT_URL, NODE_ENV)",
+            "Настроить CORS в backend/src/app.ts (разрешить только CLIENT_URL и одобренные dev origins)",
+            "Реализовать validateMiddleware на базе Zod для body/params/query",
+            "Реализовать централизованный errorMiddleware и кастомные классы ошибок API",
+            "Подключить healthcheck эндпоинт и запуск сервера в backend/src/server.ts"
+          ],
+          "deliverables": [
+            "backend/src/config/env.ts",
+            "backend/src/middleware/validateMiddleware.ts",
+            "backend/src/middleware/errorMiddleware.ts",
+            "backend/src/app.ts",
+            "backend/src/server.ts"
+          ],
+          "acceptanceCriteria": [
+            "Сервер стартует с валидированными env и возвращает единый формат JSON при ошибках валидации и внутренних сбоях",
+            "Запросы с неразрешённых origin блокируются политикой CORS"
+          ]
+        },
+        {
+          "id": "step-3.2",
+          "title": "Middleware безопасности (JWT, active status, role)",
+          "area": "backend",
+          "status": "completed",
+          "dependsOn": [
+            "step-2.2",
+            "step-3.1"
+          ],
+          "description": "Реализовать цепочку middleware для проверки JWT, статуса блокировки аккаунта и ролевой авторизации.",
+          "tasks": [
+            "Реализовать authMiddleware: извлечение Bearer-токена, верификация JWT, загрузка актуального пользователя из БД и прикрепление к req.user",
+            "Реализовать activeUserMiddleware: отклонение запросов пользователей с isActive === false (403 Forbidden)",
+            "Реализовать roleMiddleware(allowedRoles): проверка ролей USER / ADMIN"
+          ],
+          "deliverables": [
+            "backend/src/middleware/authMiddleware.ts",
+            "backend/src/middleware/activeUserMiddleware.ts",
+            "backend/src/middleware/roleMiddleware.ts"
+          ],
+          "acceptanceCriteria": [
+            "Запросы без валидного JWT получают 401 Unauthorized",
+            "Заблокированные аккаунты (isActive: false) получают 403 на всех защищённых маршрутах",
+            "USER не может получить доступ к маршрутам ADMIN (403)"
+          ]
+        },
+        {
+          "id": "step-3.3",
+          "title": "Auth API (register, login, me)",
+          "area": "backend",
+          "status": "completed",
+          "dependsOn": [
+            "step-3.2"
+          ],
+          "description": "Реализовать эндпоинты регистрации, входа и получения профиля текущего пользователя.",
+          "tasks": [
+            "Создать Zod-схемы валидации регистрации и логина в backend/src/validators/authValidator.ts",
+            "Реализовать POST /api/auth/register: проверка уникальности email, хэширование пароля через bcrypt, принудительное назначение роли USER (игнорирование/запрет поля role в payload), выдача JWT",
+            "Реализовать POST /api/auth/login: проверка email/пароля через bcrypt.compare и проверка isActive, выдача JWT",
+            "Реализовать GET /api/auth/me (под защитой authMiddleware + activeUserMiddleware) без возврата passwordHash"
+          ],
+          "deliverables": [
+            "backend/src/validators/authValidator.ts",
+            "backend/src/services/authService.ts",
+            "backend/src/controllers/authController.ts",
+            "backend/src/routes/authRoutes.ts"
+          ],
+          "acceptanceCriteria": [
+            "Регистрация всегда создаёт пользователя с ролью USER и хэшем пароля bcrypt",
+            "Попытка входа заблокированного пользователя отклоняется",
+            "GET /api/auth/me возвращает данные текущего пользователя без passwordHash"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-4",
+      "order": 4,
+      "title": "Бизнес-профиль и клиенты (Backend API)",
+      "goal": "Реализовать API управления бизнес-профилем пользователя и справочником клиентов с изоляцией данных по userId",
+      "status": "completed",
+      "steps": [
+        {
+          "id": "step-4.1",
+          "title": "Business Profile API",
+          "area": "backend",
+          "status": "completed",
+          "dependsOn": [
+            "step-3.3"
+          ],
+          "description": "Реализовать получение и обновление единственного бизнес-профиля текущего аутентифицированного пользователя.",
+          "tasks": [
+            "Создать Zod-валидатор для BusinessProfile (companyName, logo, address, email, phone, website, currency, taxId, paymentDetails)",
+            "Реализовать GET /api/business (получение профиля строго по req.user.id)",
+            "Реализовать PUT /api/business (upsert профиля строго по req.user.id)"
+          ],
+          "deliverables": [
+            "backend/src/validators/businessValidator.ts",
+            "backend/src/services/businessService.ts",
+            "backend/src/controllers/businessController.ts",
+            "backend/src/routes/businessRoutes.ts"
+          ],
+          "acceptanceCriteria": [
+            "Пользователь может читать и обновлять только свой BusinessProfile",
+            "Некорректные поля (email, URL, пустое обязательное название) отклоняются с 400"
+          ]
+        },
+        {
+          "id": "step-4.2",
+          "title": "Clients API (CRUD, поиск, история счетов и безопасное удаление)",
+          "area": "backend",
+          "status": "completed",
+          "dependsOn": [
+            "step-3.3"
+          ],
+          "description": "Реализовать CRUD клиентов, поиск, выдачу истории счетов клиента и защиту от потери истории при удалении.",
+          "tasks": [
+            "Создать Zod-валидатор для клиента (name, email, phone, address, country, notes)",
+            "Реализовать GET /api/clients с поддержкой поиска (query search по имени/email)",
+            "Реализовать GET /api/clients/:id с проверкой userId и включением списка связанных счетов клиента",
+            "Реализовать POST /api/clients и PUT /api/clients/:id со строгой привязкой к req.user.id",
+            "Реализовать DELETE /api/clients/:id с безопасным поведением (ограничение удаления при наличии счетов или safe-delete с явной ошибкой 409, сохраняющей историю счетов)"
+          ],
+          "deliverables": [
+            "backend/src/validators/clientValidator.ts",
+            "backend/src/services/clientService.ts",
+            "backend/src/controllers/clientController.ts",
+            "backend/src/routes/clientRoutes.ts"
+          ],
+          "acceptanceCriteria": [
+            "Все операции строго фильтруются по userId (чужой клиент недоступен)",
+            "Удаление клиента со связанными счетами не уничтожает историю счетов"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-5",
+      "order": 5,
+      "title": "Счета, AI-генератор Gemini и пользовательский дашборд (Backend API)",
+      "goal": "Реализовать серверную логику счетов, интеграцию Google Gemini API с детерминированным расчётом сумм и статистику дашборда",
+      "status": "completed",
+      "steps": [
+        {
+          "id": "step-5.1",
+          "title": "Доменная логика расчётов, нумерации и просрочки счетов",
+          "area": "backend",
+          "status": "completed",
+          "dependsOn": [
+            "step-2.2"
+          ],
+          "description": "Создать детерминированные утилиты и сервисные функции расчёта сумм счетов, уникальной нумерации и определения OVERDUE.",
+          "tasks": [
+            "Реализовать детерминированный расчёт amount = quantity * unitPrice, subtotal, tax и total с использованием точной десятичной арифметики (Decimal)",
+            "Реализовать генерацию и проверку уникальности invoiceNumber в пределах userId",
+            "Реализовать правило определения/обновления статуса OVERDUE на основании dueDate и неоплаченного статуса"
+          ],
+          "deliverables": [
+            "backend/src/utils/invoiceCalculations.ts",
+            "backend/src/utils/invoiceNumber.ts"
+          ],
+          "acceptanceCriteria": [
+            "Все финансовые итоги вычисляются исключительно на сервере без погрешностей float",
+            "Просроченные неоплаченные счета корректно определяются как OVERDUE"
+          ]
+        },
+        {
+          "id": "step-5.2",
+          "title": "Invoices API (CRUD, поиск, фильтры, сортировка, смена статуса)",
+          "area": "backend",
+          "status": "completed",
+          "dependsOn": [
+            "step-4.2",
+            "step-5.1"
+          ],
+          "description": "Реализовать полный набор API-эндпоинтов для работы со счетами и позициями InvoiceItem.",
+          "tasks": [
+            "Создать Zod-валидаторы для создания, обновления и смены статуса счёта (DRAFT, SENT, PAID, OVERDUE)",
+            "Реализовать GET /api/invoices с поиском, фильтрацией (по статусу, клиенту) и сортировкой",
+            "Реализовать GET /api/invoices/:id с деталями клиента, позициями InvoiceItem и данными BusinessProfile",
+            "Реализовать POST /api/invoices и PUT /api/invoices/:id с проверкой принадлежности clientId текущему userId и серверным пересчётом сумм",
+            "Реализовать DELETE /api/invoices/:id и PATCH /api/invoices/:id/status"
+          ],
+          "deliverables": [
+            "backend/src/validators/invoiceValidator.ts",
+            "backend/src/services/invoiceService.ts",
+            "backend/src/controllers/invoiceController.ts",
+            "backend/src/routes/invoiceRoutes.ts"
+          ],
+          "acceptanceCriteria": [
+            "Пользователь может управлять только своими счетами и привязывать только своих клиентов",
+            "Поиск, фильтрация, сортировка и смена статуса (включая отметку PAID) работают корректно"
+          ]
+        },
+        {
+          "id": "step-5.3",
+          "title": "AI Invoice Generator API (Google Gemini)",
+          "area": "ai",
+          "status": "completed",
+          "dependsOn": [
+            "step-3.3",
+            "step-5.1"
+          ],
+          "description": "Реализовать эндпоинт генерации структурированных данных счёта из текстового описания через Google Gemini API.",
+          "tasks": [
+            "Создать сервис интеграции с Google Gemini API в backend/src/services/aiService.ts (ключ GEMINI_API_KEY хранится и используется только на бэкенде)",
+            "Составить контролируемый системный промпт: извлечение title, description, line items (description, quantity, unitPrice), currency, dueDate и paymentTerms при наличии в тексте",
+            "Запретить в промпте выдумывание налоговых ставок, данных клиента, платёжных реквизитов и отсутствующих значений (возвращать null или пустые поля)",
+            "Провалидировать ответ Gemini через строгую Zod-схему до отправки клиенту и обработать ошибки парсинга/квот AI",
+            "Выполнить детерминированный серверный расчёт subtotal, tax и total на основе сгенерированных позиций в POST /api/ai/generate-invoice"
+          ],
+          "deliverables": [
+            "backend/src/validators/aiValidator.ts",
+            "backend/src/services/aiService.ts",
+            "backend/src/controllers/aiController.ts",
+            "backend/src/routes/aiRoutes.ts"
+          ],
+          "acceptanceCriteria": [
+            "POST /api/ai/generate-invoice возвращает валидированный JSON счёта с пересчитанными на бэкенде суммами",
+            "Неуказанные пользователем поля (налоги, реквизиты, клиент) не выдумываются и приходят как null/пустые",
+            "GEMINI_API_KEY нигде не передаётся во frontend"
+          ]
+        },
+        {
+          "id": "step-5.4",
+          "title": "User Dashboard API",
+          "area": "backend",
+          "status": "completed",
+          "dependsOn": [
+            "step-5.2"
+          ],
+          "description": "Реализовать серверный расчёт агрегированной статистики пользователя для дашборда.",
+          "tasks": [
+            "Реализовать GET /api/dashboard строго в пределах req.user.id",
+            "Рассчитать на бэкенде: общую выручку (totalRevenue), общее число счетов, количество оплаченных (paid), ожидающих (pending/sent/draft) и просроченных (overdue) счетов",
+            "Вернуть список последних счетов и сводку по статусам/выручке"
+          ],
+          "deliverables": [
+            "backend/src/services/dashboardService.ts",
+            "backend/src/controllers/dashboardController.ts",
+            "backend/src/routes/dashboardRoutes.ts"
+          ],
+          "acceptanceCriteria": [
+            "GET /api/dashboard возвращает точные агрегированные метрики только по счетам авторизованного пользователя"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-6",
+      "order": 6,
+      "title": "Админ-панель (Backend API)",
+      "goal": "Реализовать защищённые ADMIN-эндпоинты для мониторинга платформы и управления блокировкой аккаунтов",
+      "status": "completed",
+      "steps": [
+        {
+          "id": "step-6.1",
+          "title": "Admin API (статистика платформы, список/детали пользователей, блокировка)",
+          "area": "admin",
+          "status": "completed",
+          "dependsOn": [
+            "step-3.3",
+            "step-5.2"
+          ],
+          "description": "Реализовать все административные маршруты с обязательной проверкой валидного JWT и роли ADMIN.",
+          "tasks": [
+            "Подключить цепочку authMiddleware + activeUserMiddleware + roleMiddleware(['ADMIN']) ко всем /api/admin/* маршрутам",
+            "Реализовать GET /api/admin/dashboard: общее число пользователей, активные, заблокированные, общее число счетов и клиентов, последние регистрации",
+            "Реализовать GET /api/admin/users с поддержкой поиска по имени/email",
+            "Реализовать GET /api/admin/users/:id с подробной информацией о пользователе (без passwordHash)",
+            "Реализовать PATCH /api/admin/users/:id/status для блокировки/разблокировки пользователя с запретом самоблокировки администратора"
+          ],
+          "deliverables": [
+            "backend/src/validators/adminValidator.ts",
+            "backend/src/services/adminService.ts",
+            "backend/src/controllers/adminController.ts",
+            "backend/src/routes/adminRoutes.ts"
+          ],
+          "acceptanceCriteria": [
+            "Обычный USER получает 403 на любом эндпоинте /api/admin/*",
+            "Админ может искать пользователей, смотреть статистику/детали и блокировать/разблокировать аккаунты (кроме своего)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-7",
+      "order": 7,
+      "title": "Каркас фронтенда, Redux Toolkit, роутинг и авторизация",
+      "goal": "Настроить централизованное состояние Redux Toolkit, HTTP-клиент, базовые UI-компоненты, layouts и аутентификацию на фронтенде",
+      "status": "completed",
+      "steps": [
+        {
+          "id": "step-7.1",
+          "title": "Redux store, API-клиент, UI-компоненты и Layouts",
+          "area": "frontend",
+          "status": "completed",
+          "dependsOn": [
+            "step-1.2"
+          ],
+          "description": "Настроить Redux Toolkit store с типизированными хуками, API-сервис с VITE_API_URL, переиспользуемые UI-компоненты и адаптивные layouts.",
+          "tasks": [
+            "Настроить configureStore в frontend/src/app/store.ts, экспортировать RootState, AppDispatch и типизированные хуки useAppDispatch / useAppSelector",
+            "Реализовать HTTP-клиент в frontend/src/services/api.ts на базе VITE_API_URL с автоматической подстановкой JWT и обработкой 401/403",
+            "Создать базовые UI/common/forms компоненты (Button, Input, Select, Modal, Badge, Card, Spinner, Alert, Table, EmptyState) с использованием Tailwind CSS и Lucide React",
+            "Создать адаптивные Layouts для Public, User и Admin зон с role-aware навигацией и мобильным меню"
+          ],
+          "deliverables": [
+            "frontend/src/app/store.ts",
+            "frontend/src/app/hooks.ts",
+            "frontend/src/services/api.ts",
+            "frontend/src/components/ui/",
+            "frontend/src/components/common/",
+            "frontend/src/layouts/"
+          ],
+          "acceptanceCriteria": [
+            "Типизированные Redux-хуки и API-клиент работают без TS-ошибок",
+            "Навигация адаптивна на мобильных и десктопных экранах и скрывает недоступные для роли разделы"
+          ]
+        },
+        {
+          "id": "step-7.2",
+          "title": "authSlice, роутинг, публичный лендинг, /login и /register",
+          "area": "frontend",
+          "status": "completed",
+          "dependsOn": [
+            "step-3.3",
+            "step-7.1"
+          ],
+          "description": "Реализовать клиентскую авторизацию, защищённые роуты и публичные страницы приложения.",
+          "tasks": [
+            "Создать authSlice (createSlice, createAsyncThunk) без сохранения transient loading/error состояний в localStorage",
+            "Реализовать восстановление текущей сессии через GET /api/auth/me и функцию logout",
+            "Настроить React Router в frontend/src/routes/ с ProtectedRoute и RoleRoute для Guest / USER / ADMIN",
+            "Сверстать публичный лендинг (/), страницу входа (/login) и страницу регистрации (/register) с React Hook Form + Zod"
+          ],
+          "deliverables": [
+            "frontend/src/features/auth/authSlice.ts",
+            "frontend/src/routes/AppRouter.tsx",
+            "frontend/src/pages/LandingPage.tsx",
+            "frontend/src/pages/auth/LoginPage.tsx",
+            "frontend/src/pages/auth/RegisterPage.tsx"
+          ],
+          "acceptanceCriteria": [
+            "Guest видит лендинг, может зарегистрироваться и войти; после входа перенаправляется в рабочую зону",
+            "Попытка перехода на /dashboard или /admin без авторизации или нужной роли корректно перенаправляется"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-8",
+      "order": 8,
+      "title": "Пользовательский дашборд, клиенты и настройки (Frontend)",
+      "goal": "Реализовать экраны личного кабинета пользователя: дашборд, управление клиентами и бизнес-профиль",
+      "status": "completed",
+      "steps": [
+        {
+          "id": "step-8.1",
+          "title": "dashboardSlice и страница /dashboard",
+          "area": "frontend",
+          "status": "completed",
+          "dependsOn": [
+            "step-5.4",
+            "step-7.2"
+          ],
+          "description": "Реализовать пользовательский дашборд с отображением ключевых метрик выручки и последних счетов.",
+          "tasks": [
+            "Создать dashboardSlice с asyncThunk загрузки данных из GET /api/dashboard",
+            "Реализовать страницу /dashboard: карточки общей выручки, общего числа счетов, paid/pending/overdue счётчиков",
+            "Добавить блок обзора статусов/выручки, таблицу последних счетов с быстрыми переходами и CTA на создание счёта"
+          ],
+          "deliverables": [
+            "frontend/src/features/dashboard/dashboardSlice.ts",
+            "frontend/src/pages/dashboard/DashboardPage.tsx"
+          ],
+          "acceptanceCriteria": [
+            "На /dashboard отображаются реальные метрики с бэкенда, состояния загрузки и пустого списка"
+          ]
+        },
+        {
+          "id": "step-8.2",
+          "title": "clientsSlice и страницы /clients, /clients/new, /clients/:id",
+          "area": "frontend",
+          "status": "completed",
+          "dependsOn": [
+            "step-4.2",
+            "step-7.2"
+          ],
+          "description": "Реализовать полный интерфейс управления клиентами и просмотра их истории счетов.",
+          "tasks": [
+            "Создать clientsSlice для списка, деталей, создания, обновления и удаления клиентов",
+            "Реализовать страницу /clients с поиском по клиентам",
+            "Реализовать страницу /clients/new с валидацией формы через React Hook Form + Zod (name, email, phone, address, country, notes)",
+            "Реализовать страницу /clients/:id: редактирование профиля клиента, безопасное удаление с обработкой ограничения при наличии счетов и таблицу истории счетов клиента"
+          ],
+          "deliverables": [
+            "frontend/src/features/clients/clientsSlice.ts",
+            "frontend/src/pages/clients/ClientsPage.tsx",
+            "frontend/src/pages/clients/NewClientPage.tsx",
+            "frontend/src/pages/clients/ClientDetailsPage.tsx"
+          ],
+          "acceptanceCriteria": [
+            "Создание, поиск, просмотр, редактирование и безопасное удаление клиентов работают end-to-end",
+            "На /clients/:id отображается история счетов выбранного клиента"
+          ]
+        },
+        {
+          "id": "step-8.3",
+          "title": "businessSlice и страницы /settings, /settings/business",
+          "area": "frontend",
+          "status": "completed",
+          "dependsOn": [
+            "step-4.1",
+            "step-7.2"
+          ],
+          "description": "Реализовать раздел пользовательских настроек и редактирование бизнес-профиля.",
+          "tasks": [
+            "Создать businessSlice для загрузки и сохранения BusinessProfile через GET/PUT /api/business",
+            "Реализовать страницу /settings (общие настройки пользователя и навигация в бизнес-профиль)",
+            "Реализовать страницу /settings/business с формой (RHF + Zod): companyName, logo, address, email, phone, website, default currency, optional taxId, payment information"
+          ],
+          "deliverables": [
+            "frontend/src/features/business/businessSlice.ts",
+            "frontend/src/pages/settings/SettingsPage.tsx",
+            "frontend/src/pages/settings/BusinessProfilePage.tsx"
+          ],
+          "acceptanceCriteria": [
+            "Изменения бизнес-профиля сохраняются на бэкенде и подхватываются при просмотре и экспорте счетов"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-9",
+      "order": 9,
+      "title": "Инвойсы, AI-генератор и экспорт в PDF (Frontend)",
+      "goal": "Реализовать ключевой продуктовый сценарий: список счетов, AI-генерацию с предпросмотром и правками, детали счёта и экспорт в PDF",
+      "status": "completed",
+      "steps": [
+        {
+          "id": "step-9.1",
+          "title": "invoicesSlice и страница /invoices",
+          "area": "frontend",
+          "status": "completed",
+          "dependsOn": [
+            "step-5.2",
+            "step-7.2"
+          ],
+          "description": "Реализовать управление списком счетов с поиском, фильтрацией, сортировкой и быстрым обновлением статуса.",
+          "tasks": [
+            "Создать invoicesSlice (список, детали, создание, редактирование, удаление, смена статуса, AI-генерация черновика)",
+            "Реализовать страницу /invoices: поиск, фильтры по статусу (DRAFT, SENT, PAID, OVERDUE), сортировка, бейджи статусов, кнопка отметки PAID и удаление"
+          ],
+          "deliverables": [
+            "frontend/src/features/invoices/invoicesSlice.ts",
+            "frontend/src/pages/invoices/InvoicesPage.tsx"
+          ],
+          "acceptanceCriteria": [
+            "Список счетов корректно фильтруется, сортируется, обновляет статус PAID и удаляет счета"
+          ]
+        },
+        {
+          "id": "step-9.2",
+          "title": "Создание и редактирование счетов с AI-генератором (/invoices/new, /invoices/:id/edit)",
+          "area": "frontend",
+          "status": "completed",
+          "dependsOn": [
+            "step-5.3",
+            "step-8.2",
+            "step-8.3",
+            "step-9.1"
+          ],
+          "description": "Реализовать формы создания и редактирования счетов, интегрированные с AI-генератором на базе Gemini.",
+          "tasks": [
+            "Добавить в /invoices/new текстовый промпт-блок «Сгенерировать счёт с помощью AI» (вызов POST /api/ai/generate-invoice) с индикатором загрузки и обработкой ошибок",
+            "Подставлять сгенерированные AI поля (title, description, line items, currency, dueDate, paymentTerms) в форму React Hook Form для проверки и редактирования пользователем до сохранения",
+            "Реализовать динамический редактор позиций InvoiceItem (добавление/удаление строк, расчёт превью-итогов), выбор клиента, выбор статуса и валидацию Zod",
+            "Реализовать страницу /invoices/:id/edit для редактирования существующего счёта"
+          ],
+          "deliverables": [
+            "frontend/src/pages/invoices/NewInvoicePage.tsx",
+            "frontend/src/pages/invoices/EditInvoicePage.tsx",
+            "frontend/src/components/forms/InvoiceForm.tsx"
+          ],
+          "acceptanceCriteria": [
+            "Пользователь может описать работу на естественном языке, получить структурированный черновик от AI, отредактировать любые поля и сохранить счёт",
+            "Итоговые значения на сервере совпадают с сохранённым счётом"
+          ]
+        },
+        {
+          "id": "step-9.3",
+          "title": "Просмотр счёта (/invoices/:id) и PDF-экспорт (jsPDF)",
+          "area": "pdf",
+          "status": "completed",
+          "dependsOn": [
+            "step-8.3",
+            "step-9.2"
+          ],
+          "description": "Реализовать профессиональный предпросмотр счёта и генерацию PDF-файла, соответствующего макету предпросмотра.",
+          "tasks": [
+            "Реализовать страницу /invoices/:id с предпросмотром счёта: логотип и контакты BusinessProfile, данные клиента, invoiceNumber, issueDate, dueDate, таблица позиций, subtotal/tax/total, платёжные реквизиты",
+            "Добавить действия на странице: смена статуса (например, Mark as Paid), переход к редактированию и кнопка скачивания PDF",
+            "Реализовать генератор PDF на jsPDF в frontend/src/utils/generateInvoicePdf.ts, визуально и структурно соответствующий Invoice Preview"
+          ],
+          "deliverables": [
+            "frontend/src/pages/invoices/InvoiceDetailsPage.tsx",
+            "frontend/src/utils/generateInvoicePdf.ts"
+          ],
+          "acceptanceCriteria": [
+            "Сгенерированный PDF содержит логотип/контакты бизнеса, данные клиента, номер, даты, строки позиций, subtotal, tax, total и платёжные реквизиты",
+            "PDF-документ аккуратно отформатирован и соответствует экранному Invoice Preview"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase-10",
+      "order": 10,
+      "title": "Админ-интерфейс, тестирование и деплой",
+      "goal": "Реализовать UI админ-панели, провести полную QA-проверку демо-сценария и развернуть проект на Render и Vercel",
+      "status": "in_progress",
+      "steps": [
+        {
+          "id": "step-10.1",
+          "title": "adminSlice и страницы /admin, /admin/users, /admin/users/:id",
+          "area": "admin",
+          "status": "completed",
+          "dependsOn": [
+            "step-6.1",
+            "step-7.2"
+          ],
+          "description": "Реализовать интерфейс администратора для просмотра метрик платформы и управления пользователями.",
+          "tasks": [
+            "Создать adminSlice для статистики платформы, списка/поиска пользователей, деталей и переключения статуса isActive",
+            "Реализовать страницу /admin: карточки totalUsers, activeUsers, blockedUsers, totalInvoices, totalClients и список последних регистраций",
+            "Реализовать страницу /admin/users: таблица пользователей, поиск, быстрые кнопки Block/Unblock",
+            "Реализовать страницу /admin/users/:id с детальной информацией и статистикой пользователя"
+          ],
+          "deliverables": [
+            "frontend/src/features/admin/adminSlice.ts",
+            "frontend/src/pages/admin/AdminDashboardPage.tsx",
+            "frontend/src/pages/admin/AdminUsersPage.tsx",
+            "frontend/src/pages/admin/AdminUserDetailsPage.tsx"
+          ],
+          "acceptanceCriteria": [
+            "Админ может просматривать статистику, искать пользователей, открывать карточку пользователя и блокировать/разблокировать аккаунты"
+          ]
+        },
+        {
+          "id": "step-10.2",
+          "title": "Комплексная QA-проверка и E2E сценарий для демо инвесторам",
+          "area": "qa",
+          "status": "completed",
+          "dependsOn": [
+            "step-8.1",
+            "step-9.3",
+            "step-10.1"
+          ],
+          "description": "Проверить адаптивность, безопасность изоляции данных, обработку ошибок и сквозной пользовательский сценарий.",
+          "tasks": [
+            "Проверить адаптивную вёрстку всех страниц на mobile, tablet и desktop",
+            "Проверить обработку невалидных форм, API-ошибок, недоступности/лимитов AI и истёкшего JWT",
+            "Проверить изоляцию данных по userId между разными аккаунтами и отказ в доступе после блокировки пользователя админом",
+            "Пройти сквозной демо-сценарий: Guest -> Register -> Business Profile -> Create Client -> AI Generate Invoice -> Edit -> Save -> Preview & PDF Export -> Dashboard -> Admin Block/Unblock"
+          ],
+          "deliverables": [
+            "Подтверждённый сквозной E2E-прогон демо-сценария"
+          ],
+          "acceptanceCriteria": [
+            "Все критические сценарии MVP работают без консольных и серверных ошибок",
+            "Заблокированный пользователь немедленно теряет доступ к защищённым маршрутам"
+          ]
+        },
+        {
+          "id": "step-10.3",
+          "title": "Деплой на Render (PostgreSQL + Backend) и Vercel (Frontend)",
+          "area": "deployment",
+          "status": "pending",
+          "dependsOn": [
+            "step-10.2"
+          ],
+          "description": "Развернуть базу данных, backend API и frontend, связать окружения и пройти финальный чек-лист приёмки MVP.",
+          "tasks": [
+            "Создать Render PostgreSQL и получить DATABASE_URL",
+            "Настроить и задеплоить backend как Render Web Service: build/start команды, Prisma migrations, переменные DATABASE_URL, JWT_SECRET, GEMINI_API_KEY, CLIENT_URL, NODE_ENV",
+            "Задеплоить frontend на Vercel с переменной VITE_API_URL, указывающей на Render Backend",
+            "Обновить CLIENT_URL на Render для точного совпадения с Vercel-доменом (CORS) и проверить все 16 пунктов Final MVP Acceptance Checklist на продакшен-стенде"
+          ],
+          "deliverables": [
+            "Работающий Frontend на Vercel",
+            "Работающий Backend API на Render",
+            "Подключённая база Render PostgreSQL с применёнными миграциями"
+          ],
+          "acceptanceCriteria": [
+            "Все 16 пунктов из раздела 13 (Final MVP Acceptance Checklist) успешно выполнены на задеплоенном стенде"
+          ]
+        }
+      ]
+    }
+  ],
+  "acceptanceChecklist": [
+    {
+      "id": "chk-01",
+      "title": "Frontend and backend projects are configured",
+      "done": true,
+      "coveredBySteps": [
+        "step-1.1",
+        "step-1.2"
+      ]
+    },
+    {
+      "id": "chk-02",
+      "title": "PostgreSQL and Prisma are connected",
+      "done": true,
+      "coveredBySteps": [
+        "step-2.1",
+        "step-2.2"
+      ]
+    },
+    {
+      "id": "chk-03",
+      "title": "Authentication and password hashing work",
+      "done": true,
+      "coveredBySteps": [
+        "step-3.3",
+        "step-7.2"
+      ]
+    },
+    {
+      "id": "chk-04",
+      "title": "USER and ADMIN roles are enforced on the backend",
+      "done": true,
+      "coveredBySteps": [
+        "step-3.2",
+        "step-6.1"
+      ]
+    },
+    {
+      "id": "chk-05",
+      "title": "User-owned data is isolated by user ID",
+      "done": true,
+      "coveredBySteps": [
+        "step-4.1",
+        "step-4.2",
+        "step-5.2",
+        "step-5.4",
+        "step-10.2"
+      ]
+    },
+    {
+      "id": "chk-06",
+      "title": "Dashboard displays accurate user statistics",
+      "done": true,
+      "coveredBySteps": [
+        "step-5.4",
+        "step-8.1"
+      ]
+    },
+    {
+      "id": "chk-07",
+      "title": "Client CRUD works",
+      "done": true,
+      "coveredBySteps": [
+        "step-4.2",
+        "step-8.2"
+      ]
+    },
+    {
+      "id": "chk-08",
+      "title": "Invoice CRUD and status updates work",
+      "done": true,
+      "coveredBySteps": [
+        "step-5.1",
+        "step-5.2",
+        "step-9.1",
+        "step-9.2"
+      ]
+    },
+    {
+      "id": "chk-09",
+      "title": "Business profile can be managed",
+      "done": true,
+      "coveredBySteps": [
+        "step-4.1",
+        "step-8.3"
+      ]
+    },
+    {
+      "id": "chk-10",
+      "title": "Gemini generates structured invoice data",
+      "done": true,
+      "coveredBySteps": [
+        "step-5.3",
+        "step-9.2"
+      ]
+    },
+    {
+      "id": "chk-11",
+      "title": "AI responses are validated and financial totals are calculated server-side",
+      "done": true,
+      "coveredBySteps": [
+        "step-5.1",
+        "step-5.3"
+      ]
+    },
+    {
+      "id": "chk-12",
+      "title": "Invoice preview and PDF export work",
+      "done": true,
+      "coveredBySteps": [
+        "step-9.3"
+      ]
+    },
+    {
+      "id": "chk-13",
+      "title": "Admin dashboard and user management work",
+      "done": true,
+      "coveredBySteps": [
+        "step-6.1",
+        "step-10.1"
+      ]
+    },
+    {
+      "id": "chk-14",
+      "title": "Responsive layouts are implemented",
+      "done": true,
+      "coveredBySteps": [
+        "step-7.1",
+        "step-10.2"
+      ]
+    },
+    {
+      "id": "chk-15",
+      "title": "Errors and invalid input are handled",
+      "done": true,
+      "coveredBySteps": [
+        "step-3.1",
+        "step-7.1",
+        "step-10.2"
+      ]
+    },
+    {
+      "id": "chk-16",
+      "title": "Frontend and backend are deployed and connected",
+      "done": false,
+      "coveredBySteps": [
+        "step-10.3"
+      ]
+    }
+  ]
+}
