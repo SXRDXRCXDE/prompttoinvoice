@@ -59,8 +59,9 @@ Strict rules:
 3. If currency, dueDate, paymentTerms, taxRate, description, or notes are NOT explicitly present in the prompt, set them to null.
 4. "currency", when explicitly stated, must be a 3-letter uppercase ISO code (e.g. "USD", "EUR", "GBP").
 5. "dueDate", when explicitly stated (or resolvable from an explicit timeframe relative to the provided reference date), must be formatted as "YYYY-MM-DD". Otherwise null.
-6. Every item must have a clear description, positive quantity, and non-negative unitPrice as plain numbers.
-7. Do NOT include subtotal, tax, total, amount, client, or paymentDetails fields.`;
+6. "taxRate", when explicitly stated, must be a percentage number from 0 to 100 (e.g. 5 for 5%, 10 for 10% — NEVER a decimal fraction like 0.05). Otherwise null.
+7. Every item must have a clear description, positive quantity, and non-negative unitPrice as plain numbers.
+8. Do NOT include subtotal, tax, total, amount, client, or paymentDetails fields.`;
 
 function stripMarkdownCodeFence(rawText: string): string {
   const trimmed = rawText.trim();
@@ -179,6 +180,22 @@ export async function generateInvoiceDraft(
   }
 
   if (!response.ok) {
+    let upstreamMessage: string | undefined;
+    try {
+      const errBody = (await response.json()) as {
+        error?: { message?: string; status?: string };
+      };
+      upstreamMessage = errBody.error?.message;
+    } catch {
+      // Ignore non-JSON error payloads.
+    }
+
+    console.error('[ai] Gemini API error:', {
+      status: response.status,
+      model: env.GEMINI_MODEL,
+      message: upstreamMessage,
+    });
+
     if (response.status === 429) {
       throw new ApiError(
         429,
@@ -191,6 +208,13 @@ export async function generateInvoiceDraft(
         502,
         'AI_AUTH_ERROR',
         'AI provider authentication failed.'
+      );
+    }
+    if (response.status === 404) {
+      throw new ApiError(
+        502,
+        'AI_MODEL_UNAVAILABLE',
+        `AI model "${env.GEMINI_MODEL}" is unavailable. Update GEMINI_MODEL on the server.`
       );
     }
     if (response.status >= 500) {
